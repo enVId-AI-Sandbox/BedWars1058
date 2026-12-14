@@ -37,6 +37,7 @@ object Permissions {
     @JvmField val PERMISSION_ARENA_DISABLE: String = BedWars.mainCmd + ".disable"
     @JvmField val PERMISSION_NPC: String = BedWars.mainCmd + ".npc"
     @JvmField val PERMISSION_RELOAD: String = BedWars.mainCmd + ".reload"
+    @JvmField val PERMISSION_UPDATE: String = BedWars.mainCmd + ".update"
     @JvmField val PERMISSION_REJOIN: String = BedWars.mainCmd + ".rejoin"
     @JvmField val PERMISSION_LEVEL: String = BedWars.mainCmd + ".level"
     @JvmField val PERMISSION_CHAT_COLOR: String = BedWars.mainCmd + ".chatcolor"

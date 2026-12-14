@@ -195,6 +195,8 @@ open class MainCommand(name: String) : BukkitCommand(name), ParentCommand {
         Level(this, "level")
         //priority 11
         Reload(this, "reload")
+        //priority 12
+        com.andrei1058.bedwars.commands.bedwars.subcmds.sensitive.Update(this, "update")
         //priority 20
         CmdList(this, "cmds")
         /* Arena setup commands (in world) */
