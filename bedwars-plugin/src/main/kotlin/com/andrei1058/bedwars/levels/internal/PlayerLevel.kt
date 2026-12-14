@@ -83,7 +83,10 @@ open class PlayerLevel(player: UUID, level: Int, currentXp: Int) {
             locked = 10
             unlocked = 0
         }
-        progressBar = ChatColor.translateAlternateColorCodes('&', LevelsConfig.levels.getString("progress-bar.format").replace("{progress}", LevelsConfig.levels.getString("progress-bar.unlocked-color") + CharArray(unlocked).toString().replace("\u0000", LevelsConfig.levels.getString("progress-bar.symbol")) + LevelsConfig.levels.getString("progress-bar.locked-color") + CharArray(locked).toString().replace("\u0000", LevelsConfig.levels.getString("progress-bar.symbol"))))
+        val symbol = LevelsConfig.levels.getString("progress-bar.symbol")
+        val unlockedBar = LevelsConfig.levels.getString("progress-bar.unlocked-color") + symbol.repeat(unlocked)
+        val lockedBar = LevelsConfig.levels.getString("progress-bar.locked-color") + symbol.repeat(locked)
+        progressBar = ChatColor.translateAlternateColorCodes('&', LevelsConfig.levels.getString("progress-bar.format").replace("{progress}", unlockedBar + lockedBar))
         requiredXp = formatNumber(nextLevelCost)
         formattedCurrentXp = formatNumber(currentXp)
     }
