@@ -2,9 +2,15 @@ package com.andrei1058.bedwars.features
 
 import com.andrei1058.bedwars.BedWars
 import java.io.File
+import java.util.Locale
 import java.util.logging.Level
 import org.bukkit.Bukkit
+import org.bukkit.command.Command
+import org.bukkit.command.CommandMap
+import org.bukkit.command.CommandSender
+import org.bukkit.command.TabExecutor
 import org.bukkit.configuration.file.YamlConfiguration
+import org.bukkit.plugin.java.JavaPlugin
 
 /**
  * Loads, enables and disables the built-in features.
@@ -82,9 +88,9 @@ object FeatureManager {
             val legacy = f.legacyPluginNames.firstOrNull { Bukkit.getPluginManager().getPlugin(it) != null }
             if (legacy != null) {
                 skipped[f.id] = "the standalone addon $legacy is installed"
-                BedWars.plugin.logger.warning(
-                    "Feature '" + f.displayName + "' is built in now, but the addon jar " + legacy +
-                        " is still installed. The built-in copy stays off; remove the jar to use it."
+                BedWars.plugin.logger.info(
+                    "Feature '" + f.displayName + "': standalone addon " + legacy +
+                        " is installed; keeping the built-in copy off and passing commands through."
                 )
                 continue
             }
@@ -115,11 +121,32 @@ object FeatureManager {
         coreReady = true
         for (f in ArrayList(active)) if (!f.early) enable(f)
         for (f in registered.values) if (f !in active) for (c in f.commandNames) {
+            val cmd = BedWars.plugin.getCommand(c) ?: continue
             val reason = skipped[f.id] ?: "not enabled"
-            BedWars.plugin.getCommand(c)?.setExecutor { sender, _, _, _ ->
-                sender.sendMessage("\u00a7cThe BedWars1058 feature '" + f.displayName + "' is off (" + reason + ").")
-                true
+            if (f.legacyPluginNames.any { Bukkit.getPluginManager().getPlugin(it) != null }) {
+                // Let the standalone plugin perform its own permission check once forwarded.
+                cmd.permission = null
             }
+            val passthrough = object : TabExecutor {
+                override fun onCommand(sender: CommandSender, command: Command, label: String, args: Array<out String>): Boolean {
+                    val target = findStandaloneCommand(f, c)
+                    if (target != null) {
+                        return target.execute(sender, label, args)
+                    }
+                    sender.sendMessage("\u00a7cThe BedWars1058 feature '" + f.displayName + "' is off (" + reason + ").")
+                    return true
+                }
+
+                override fun onTabComplete(sender: CommandSender, command: Command, alias: String, args: Array<out String>): MutableList<String>? {
+                    val target = findStandaloneCommand(f, c)
+                    if (target != null) {
+                        return target.tabComplete(sender, alias, args)
+                    }
+                    return mutableListOf()
+                }
+            }
+            cmd.setExecutor(passthrough)
+            cmd.tabCompleter = passthrough
         }
         val on = active.filter { it.isEnabled }
         BedWars.plugin.logger.info("Built-in features enabled (" + on.size + "/" + registered.size + "): " + on.joinToString(", ") { it.displayName })
@@ -169,6 +196,41 @@ object FeatureManager {
         }
         feature.unregisterListeners()
         if (!skipped.containsKey(feature.id)) skipped[feature.id] = "disabled itself"
+    }
+
+    private fun findStandaloneCommand(f: Feature, commandName: String): Command? {
+        val pm = Bukkit.getPluginManager()
+        val ownCommand = BedWars.plugin.getCommand(commandName)
+        for (legacyName in f.legacyPluginNames) {
+            val plugin = pm.getPlugin(legacyName) ?: continue
+            if (!plugin.isEnabled) continue
+            if (plugin is JavaPlugin) {
+                plugin.getCommand(commandName)?.let { return it }
+                val commands = plugin.description.commands
+                if (commands != null) {
+                    for ((primaryName, meta) in commands) {
+                        val aliases = (meta["aliases"] as? Collection<*>)?.mapNotNull { it?.toString() }
+                        if (primaryName.equals(commandName, ignoreCase = true) ||
+                            aliases?.any { it.equals(commandName, ignoreCase = true) } == true
+                        ) {
+                            plugin.getCommand(primaryName)?.let { return it }
+                        }
+                    }
+                }
+            }
+            val prefixed = "${plugin.name.lowercase(Locale.ROOT)}:$commandName"
+            val pluginCmd = Bukkit.getPluginCommand(prefixed)
+            if (pluginCmd != null && pluginCmd.plugin === plugin) return pluginCmd
+            val mapCmd = serverCommandMap()?.getCommand(prefixed)
+            if (mapCmd != null && mapCmd !== ownCommand) return mapCmd
+        }
+        return null
+    }
+
+    private fun serverCommandMap(): CommandMap? = try {
+        Bukkit.getServer().javaClass.getMethod("getCommandMap").invoke(Bukkit.getServer()) as? CommandMap
+    } catch (_: Throwable) {
+        null
     }
 
     /** First start after switching from the addon jar: keep the settings the server already had. */
