@@ -72,7 +72,7 @@ dependencies {
         exclude(group = "net.byteflux", module = "libby-bukkit") // runtime-only for Citizens itself
     }
     // the built-in replay feature: PacketEvents is installed on the server as a plugin
-    compileOnly("com.github.retrooper:packetevents-spigot:2.12.1")
+    compileOnly("com.github.retrooper:packetevents-spigot:2.15.1")
     compileOnly("com.comphenix.protocol:ProtocolLib:5.1.0") {
         isTransitive = false
     }

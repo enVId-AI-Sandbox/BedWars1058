@@ -405,7 +405,7 @@ class NpcRenderer(
         }
     }
 
-    /** 26.x moved arm swings out of the entity animation packet into their own packet; PacketEvents 2.14 wraps it. */
+    /** 26.x moved arm swings out of the entity animation packet into their own packet; PacketEvents 2.14+ wraps it. */
     private val modernSwing: Boolean = run {
         val major = Regex("V_(\\d+)_").find(sv.name)?.groupValues?.get(1)?.toIntOrNull() ?: 0
         major >= 26 && try { Class.forName(SWING_PACKET); true } catch (_: Throwable) { false }
@@ -560,7 +560,9 @@ class NpcRenderer(
         sv.isOlderThan(ServerVersion.V_1_14) -> 13
         sv.isOlderThan(ServerVersion.V_1_15) -> 15
         sv.isOlderThan(ServerVersion.V_1_17) -> 16
-        else -> 17
+        // 1.21.9 moved skin customisation up to Avatar (index 16), leaving absorption at 17 on Player.
+        sv.isOlderThan(ServerVersion.V_1_21_9) -> 17
+        else -> 16
     }
 
     /** Index of the armor stand shape byte (small, arms, base plate, marker): the entry after the living entity fields. */
