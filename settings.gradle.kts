@@ -34,7 +34,10 @@ include(
     "versionsupport_v1_21_R5",
     "versionsupport_v1_21_R6",
     "versionsupport_v1_21_R7",
-    "versionsupport_v26_R1"
+    "versionsupport_v26_R1",
+    "versionsupport_v26_R2",
+    "versionsupport_v26_R3",
+    "versionsupport_v26_R4"
 )
 
 // The sidebar library is built from source (SidebarLib/), it is not downloaded.

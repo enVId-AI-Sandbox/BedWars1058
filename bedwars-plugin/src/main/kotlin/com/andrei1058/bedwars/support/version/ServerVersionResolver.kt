@@ -60,7 +60,10 @@ object ServerVersionResolver {
         Revision("v1_21_R5", 1, 21, 6),
         Revision("v1_21_R6", 1, 21, 9),
         Revision("v1_21_R7", 1, 21, 11),
-        Revision("v26_R1", 26, 0, 0)
+        Revision("v26_R1", 26, 0, 0),
+        Revision("v26_R2", 26, 2, 0),
+        Revision("v26_R3", 26, 3, 0),
+        Revision("v26_R4", 26, 4, 0)
     )
 
     private val craftRevisionPattern = Regex("^v\\d+_\\d+_R\\d+$")
