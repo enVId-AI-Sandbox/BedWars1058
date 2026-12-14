@@ -36,4 +36,6 @@ jobs:
           generate_release_notes: true
           name: v${{ env.UPDATE_VERSION }}
           tag_name: v${{ env.UPDATE_VERSION }}
+          body: |
+            BedWars1058 v${{ env.UPDATE_VERSION }}
           files: bedwars-plugin/build/libs/bedwars-plugin-${{ env.UPDATE_VERSION }}.jar
