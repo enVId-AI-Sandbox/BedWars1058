@@ -414,14 +414,11 @@ open class MainConfig(plugin: Plugin, name: String) : ConfigManager(plugin, name
             }
         }
         BedWars.setDebug(yml.getBoolean("debug"))
-        ConfigManager(plugin, "bukkit", Bukkit.getWorldContainer().getPath()).set("ticks-per.autosave", -1)
-        Bukkit.spigot().getConfig().set("commands.send-namespaced", false)
-        try {
-            Bukkit.spigot().getConfig().save("spigot.yml")
-        } catch (e: IOException) {
-            //noinspection CallToPrintStackTrace
-            e.printStackTrace()
+        val bukkitYml = File(Bukkit.getWorldContainer(), "bukkit.yml")
+        if (bukkitYml.isFile) {
+            ConfigManager(plugin, "bukkit", Bukkit.getWorldContainer().getPath()).set("ticks-per.autosave", -1)
         }
+        disableNamespacedCommands()
         try {
             BedWars.setServerType(ServerType.valueOf(Objects.requireNonNull(yml.getString("serverType")).uppercase()))
         } catch (e: Exception) {
@@ -433,5 +430,22 @@ open class MainConfig(plugin: Plugin, name: String) : ConfigManager(plugin, name
             }
         }
         BedWars.setLobbyWorld(getLobbyWorldName())
+    }
+
+    private fun disableNamespacedCommands() {
+        // Paper 26.4+ removed Server.Spigot#getConfig() and merged spigot.yml into config/paper-global.yml.
+        val spigot = Bukkit.spigot()
+        val spigotConfig = try {
+            spigot.javaClass.getMethod("getConfig").invoke(spigot) as? YamlConfiguration
+        } catch (_: Throwable) {
+            null
+        } ?: return
+        spigotConfig.set("commands.send-namespaced", false)
+        try {
+            spigotConfig.save("spigot.yml")
+        } catch (e: IOException) {
+            //noinspection CallToPrintStackTrace
+            e.printStackTrace()
+        }
     }
 }
