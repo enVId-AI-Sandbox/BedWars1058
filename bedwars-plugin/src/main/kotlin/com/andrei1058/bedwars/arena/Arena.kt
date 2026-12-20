@@ -391,8 +391,34 @@ open class Arena : IArena {
         upgradeEmeraldsCount = getGeneratorsCfg().getInt(if (getGeneratorsCfg().getYml().get(getGroup() + "." + ConfigPath.GENERATOR_EMERALD_TIER_II_START) == null) "Default." + ConfigPath.GENERATOR_EMERALD_TIER_II_START else getGroup() + "." + ConfigPath.GENERATOR_EMERALD_TIER_II_START)
         plugin.getLogger().info("Load done: " + getArenaName())
         // entity tracking range - player
-        val yaml = YamlConfiguration.loadConfiguration(File("spigot.yml"))
-        renderDistance = if (yaml.get("world-settings." + getWorldName() + ".entity-tracking-range.players") == null) yaml.getInt("world-settings.default.entity-tracking-range.players") else yaml.getInt("world-settings." + getWorldName() + ".entity-tracking-range.players")
+        renderDistance = resolvePlayerTrackingRange(world)
+    }
+
+    private fun resolvePlayerTrackingRange(world: World): Int {
+        val spigotYml = File("spigot.yml")
+        if (spigotYml.isFile) {
+            val yaml = YamlConfiguration.loadConfiguration(spigotYml)
+            val worldPath = "world-settings." + getWorldName() + ".entity-tracking-range.players"
+            val defaultPath = "world-settings.default.entity-tracking-range.players"
+            val value = if (yaml.isSet(worldPath)) yaml.getInt(worldPath) else yaml.getInt(defaultPath)
+            if (value > 0) return value
+        }
+        // Paper 26.4+ moved entity-tracking-range into paper-world.yml / config/paper-world-defaults.yml.
+        val paperConfigs = listOf(
+            File(world.worldFolder, "paper-world.yml"),
+            File("config/paper-world-defaults.yml")
+        )
+        for (file in paperConfigs) {
+            if (!file.isFile) continue
+            val yaml = YamlConfiguration.loadConfiguration(file)
+            for (path in listOf("entities.tracking-range.players", "entities.tracking-range.player")) {
+                if (yaml.isInt(path)) {
+                    val value = yaml.getInt(path)
+                    if (value > 0) return value
+                }
+            }
+        }
+        return (Bukkit.getViewDistance() * 16).coerceAtLeast(48)
     }
 
     /**
